@@ -1,44 +1,49 @@
-# ShopIt — Admin Control Room
+# ShopIt - Admin Control Room
 
 > **Executive Operations & Inventory Management Console**  
-> High-performance Next.js dashboard for inventory, order fulfillment, financial oversight, user access, and newsletter subscribers.
+> High-performance Next.js dashboard for inventory control, order fulfillment, financial auditing, customer access, and dynamic platform white-labeling. Zero mock data.
 
 ---
 
-##  Overview
+## System Overview
 
-The **ShopIt Admin Frontend** is the private management interface for store administrators and operations managers. It communicates directly with the PHP MySQL backend via JWT/Bearer authentication, allowing real-time oversight of products, categories, orders, payments, customers, and subscribers.
-
----
-
-##  Modules & Capabilities
-
-- ** Executive Analytics Dashboard**: Real-time gross settled revenue in Naira (`₦`), monthly momentum, low stock alerts, revenue pulse bar chart, and Top 5 B2B Customer leaderboard.
-- ** Inventory & Product Manager**: Complete CRUD operations for products (SKU ID, category assignment, stock levels, unit pricing in `₦ NGN`, and descriptions).
-- ** Category Taxonomy Manager**: Manage parent and child product categories.
-- ** Order Fulfillment Queue**: Track incoming customer orders, shipping destinations, invoice totals, and update statuses (`Pending` $\to$ `Shipped` $\to$ `Delivered` $\to$ `Cancelled`).
-- ** Financial Payment Oversight**: Audit transaction IDs, gateways (Bank Transfer, Card, Invoice), settlement timestamps, and manual status overrides.
-- ** User & Role Access Control**: Manage customer and admin accounts. The root superadmin account is shielded from accidental deletion.
-- ** Newsletter Subscriber Management**: Live tracking of trade dispatch subscribers with search, status filtering, and removal actions.
+The **ShopIt Admin Frontend** is the private management interface for store administrators and operations managers. It communicates directly with the PHP MySQL / TiDB Cloud backend via JWT/Bearer authentication. It features a unified single-roundtrip bootstrap architecture and a dedicated Settings Manager to configure company identity, contact points, social links, and policy redirection URLs dynamically without requiring code redeployments.
 
 ---
 
-##  Tech Stack
+## Modules & Capabilities
+
+- **Executive Analytics Dashboard**: Real-time gross revenue in Naira (`₦`), monthly momentum, low stock alerts, revenue pulse bar chart, and Top Customer leaderboard. Loaded via unified `GET /api/admin/init.php`.
+- **Dynamic Settings Manager**: Complete control over white-label site settings:
+  - Company Information (Company Name, Tagline, Logo URL with live image preview, RC Registration Number).
+  - Currency & Taxes (Currency Code, Currency Symbol, VAT Percentage).
+  - Contact & Support (Primary Email, Support Phone, WhatsApp Number, Physical Corporate HQ Address).
+  - Social Links (Twitter/X, Instagram, Facebook, LinkedIn, WhatsApp).
+  - **Policy & Legal Redirection URLs**: Configure external redirection URLs for Privacy Policy and Delivery & Returns with matching structural skeleton loading states.
+- **Inventory & Product Manager**: Complete CRUD operations for products (SKU ID, category assignment, stock levels, unit pricing in `₦ NGN`, descriptions, and supply intake dates).
+- **Category Taxonomy Manager**: Manage 14 product categories and taxonomies.
+- **Order Fulfillment Queue**: Track incoming customer orders, shipping destinations, invoice totals, and update statuses (`Pending` $\to$ `Shipped` $\to$ `Delivered` $\to$ `Cancelled`).
+- **Financial Payment Oversight**: Audit transaction IDs, gateways (Bank Transfer, Card, Virtual Account), settlement timestamps, and manual status overrides.
+- **User & Role Access Control**: Manage customer and admin accounts. The root superadmin account is shielded from deletion.
+- **Newsletter Subscriber Audience**: Live tracking of trade dispatch subscribers with search, status filtering, and removal actions.
+
+---
+
+## Tech Stack
 
 - **Framework**: Next.js 16 (App Router)
-- **Language**: TypeScript
+- **Language**: TypeScript (Strict typing, 0 errors)
 - **Styling**: Tailwind CSS
 - **Icons**: Lucide React
-- **Backend API**: PHP 8.x + MySQL via XAMPP 
+- **Backend API**: PHP 8.x + MySQL / TiDB Cloud via XAMPP or Render Cloud
 
 ---
 
-##  Getting Started
+## Getting Started
 
 ### 1. Prerequisites
 - **Node.js**: v18+ installed
-- **XAMPP**: Apache & MySQL services running
-- **Backend API**: Deployed at `C:\xampp\htdocs\ecommerce-api`
+- **Backend API**: Running locally at `http://localhost/ecommerce-api` or on Render
 
 ### 2. Installation & Setup
 ```bash
@@ -61,7 +66,7 @@ npm run start        # Start production server
 
 ---
 
-##  Project Structure
+## Project Structure
 
 ```
 Admin Frontend/
@@ -78,6 +83,7 @@ Admin Frontend/
 │   ├── OrdersManager.tsx        # Fulfillment queue and status updates
 │   ├── PaymentsManager.tsx      # Payment transactions and audit logs
 │   ├── ProductsManager.tsx      # Product catalog manager and Naira pricing
+│   ├── SettingsManager.tsx      # White-label site settings & policy URL editor
 │   ├── Sidebar.tsx              # Adaptive navigation sidebar / tab bar
 │   ├── SubscribersManager.tsx   # Newsletter subscriber audience manager
 │   ├── UsersManager.tsx         # User and role administration
@@ -85,26 +91,9 @@ Admin Frontend/
 ├── lib/
 │   ├── api.ts                   # Authenticated API request client
 │   ├── auth.ts                  # Admin token session storage
+│   ├── settings.ts              # Settings types & zero-fallback empty defaults
 │   ├── types.ts                 # TypeScript type contracts
-│   └── utils.ts                 # Naira currency formatting (`money()`) and helpers
-├── public/
-│   └── icon.svg                 # Branded admin favicon asset
+│   └── utils.ts                 # Currency formatting (`money()`) and helpers
 ├── package.json
 └── tsconfig.json
 ```
-
----
-
-##  Protected Admin API Endpoints Used
-
-| Endpoint | Method | Description |
-|---|---|---|
-| `/api/admin/reports.php/monthly-sales` | `GET` | Fetch sales revenue by month |
-| `/api/admin/reports.php/top-customers` | `GET` | Fetch leaderboard of top buyers |
-| `/api/admin/reports.php/low-stock` | `GET` | Fetch items with stock < 10 |
-| `/api/admin/product.php` | `POST, PUT, DELETE` | Product CRUD operations |
-| `/api/admin/category.php` | `POST, PUT, DELETE` | Category CRUD operations |
-| `/api/admin/orders.php` | `GET, PUT` | List and update order status |
-| `/api/admin/payments.php` | `GET, PUT` | Audit and update payment status |
-| `/api/admin/users.php` | `GET, POST, PUT, DELETE` | User account administration |
-| `/api/admin/subscribers.php` | `GET, DELETE` | List and manage subscribers |

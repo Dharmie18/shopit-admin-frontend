@@ -12,6 +12,8 @@ export const DEFAULT_SITE_SETTINGS: SiteSettings = {
   currency_symbol: '₦',
   currency_code: 'NGN',
   vat_percent: 7.5,
+  privacy_policy_url: '',
+  delivery_returns_url: '',
   socials: {
     twitter: 'https://x.com/shopit_ng',
     instagram: 'https://instagram.com/shopit_ng',

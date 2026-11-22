@@ -22,6 +22,8 @@ interface SettingsForm {
   social_facebook: string;
   social_linkedin: string;
   social_whatsapp: string;
+  privacy_policy_url: string;
+  delivery_returns_url: string;
 }
 
 function settingsToForm(s: SiteSettings): SettingsForm {
@@ -42,6 +44,8 @@ function settingsToForm(s: SiteSettings): SettingsForm {
     social_facebook: s.socials?.facebook ?? '',
     social_linkedin: s.socials?.linkedin ?? '',
     social_whatsapp: s.socials?.whatsapp ?? '',
+    privacy_policy_url: s.privacy_policy_url ?? '',
+    delivery_returns_url: s.delivery_returns_url ?? '',
   };
 }
 
@@ -212,6 +216,21 @@ export function SettingsManager({
               </div>
               <div>
                 <div className="h-3 w-36 bg-[#e8e8e1] mb-2" />
+                <div className="h-9.5 w-full border border-[#14212b]/15 bg-[#e8e8e1]/60" />
+              </div>
+            </div>
+          </div>
+
+          {/* Policy & Legal Redirections Skeleton */}
+          <div>
+            <div className="h-3.5 w-48 bg-[#9a4e2c]/30 mb-4 pb-2 border-b border-[#14212b]/10" />
+            <div className="grid gap-5 sm:grid-cols-2">
+              <div>
+                <div className="h-3 w-32 bg-[#e8e8e1] mb-2" />
+                <div className="h-9.5 w-full border border-[#14212b]/15 bg-[#e8e8e1]/60" />
+              </div>
+              <div>
+                <div className="h-3 w-44 bg-[#e8e8e1] mb-2" />
                 <div className="h-9.5 w-full border border-[#14212b]/15 bg-[#e8e8e1]/60" />
               </div>
             </div>
@@ -430,6 +449,37 @@ export function SettingsManager({
                 onChange={(e) => handleChange('social_whatsapp', e.target.value)}
                 placeholder="https://wa.me/234800000000"
               />
+            </div>
+          </div>
+        </div>
+
+        {/* Policy & Legal Redirections */}
+        <div>
+          <p className={sectionHeadClass}>Policy &amp; Legal Redirection URLs</p>
+          <div className="grid gap-5 sm:grid-cols-2">
+            <div>
+              <label className={labelClass}>Privacy Policy URL</label>
+              <input
+                className={inputClass}
+                value={form.privacy_policy_url}
+                onChange={(e) => handleChange('privacy_policy_url', e.target.value)}
+                placeholder="https://... or /privacy-policy"
+              />
+              <p className="mt-1 text-[11px] text-[#14212b]/50">
+                Destination link when customers click Privacy Policy in the storefront footer.
+              </p>
+            </div>
+            <div>
+              <label className={labelClass}>Delivery &amp; Returns Policy URL</label>
+              <input
+                className={inputClass}
+                value={form.delivery_returns_url}
+                onChange={(e) => handleChange('delivery_returns_url', e.target.value)}
+                placeholder="https://... or /delivery-and-returns"
+              />
+              <p className="mt-1 text-[11px] text-[#14212b]/50">
+                Destination link when customers click Delivery &amp; Returns in the storefront footer.
+              </p>
             </div>
           </div>
         </div>

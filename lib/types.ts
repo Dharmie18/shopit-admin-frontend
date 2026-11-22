@@ -110,6 +110,8 @@ export interface SiteSettings {
   currency_symbol: string;
   currency_code: string;
   vat_percent: number;
+  privacy_policy_url: string;
+  delivery_returns_url: string;
   socials: {
     twitter: string;
     instagram: string;
