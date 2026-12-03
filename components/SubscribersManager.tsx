@@ -31,8 +31,9 @@ export function SubscribersManager({ onNotify }: { onNotify: (msg: string) => vo
   async function loadSubscribers() {
     setLoading(true);
     try {
-      const data = await apiRequest('/api/admin/subscribers.php');
-      setSubscribers(Array.isArray(data) ? data : []);
+      const data = await apiRequest<{ subscribers?: NewsletterSubscriber[] } | NewsletterSubscriber[]>('/api/admin/subscribers.php');
+      const list = Array.isArray(data) ? data : (data?.subscribers ?? []);
+      setSubscribers(Array.isArray(list) ? list : []);
     } catch (err: any) {
       onNotify('Failed to fetch subscribers: ' + err.message);
     } finally {

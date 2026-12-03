@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { apiRequest } from '@/lib/api';
-import { User } from '@/lib/types';
+import { User, UserOrderRecord } from '@/lib/types';
 import {
   Users,
   Trash2,
@@ -25,21 +25,7 @@ interface UserOrderHistory {
   user: User;
   lifetime_spend: number;
   total_orders: number;
-  orders: Array<{
-    order_id: number;
-    order_date: string;
-    total_amount: number;
-    order_status: string;
-    shipping_address: string;
-    payment_method?: string;
-    payment_status?: string;
-    items?: Array<{
-      product_id: number;
-      product_name: string;
-      quantity: number;
-      unit_price: number;
-    }>;
-  }>;
+  orders: UserOrderRecord[];
 }
 
 export function UsersManager({ onNotify }: { onNotify: (msg: string) => void }) {
@@ -52,7 +38,6 @@ export function UsersManager({ onNotify }: { onNotify: (msg: string) => void }) 
 
   // User Order History Inspection State
   const [orderHistoryData, setOrderHistoryData] = useState<UserOrderHistory | null>(null);
-  const [historyLoading, setHistoryLoading] = useState(false);
   const [isHistoryModalOpen, setIsHistoryModalOpen] = useState(false);
 
   useEffect(() => {
@@ -62,8 +47,9 @@ export function UsersManager({ onNotify }: { onNotify: (msg: string) => void }) 
   async function loadUsers() {
     setLoading(true);
     try {
-      const data = await apiRequest('/api/admin/users.php');
-      setUsers(Array.isArray(data) ? data : []);
+      const data = await apiRequest<{ users?: User[] } | User[]>('/api/admin/users.php');
+      const list = Array.isArray(data) ? data : (data?.users ?? []);
+      setUsers(Array.isArray(list) ? list : []);
     } catch (err: any) {
       onNotify('Failed to fetch users: ' + err.message);
     } finally {
@@ -71,27 +57,24 @@ export function UsersManager({ onNotify }: { onNotify: (msg: string) => void }) 
     }
   }
 
-  async function handleViewUser(id: number) {
-    try {
-      const user = await apiRequest('/api/admin/users.php/' + id);
-      setSelectedUser(user);
-    } catch (err: any) {
-      onNotify('Failed to fetch user details');
-    }
+  function handleViewUser(user: User) {
+    setSelectedUser(user);
   }
 
-  async function handleViewOrderHistory(user: User) {
-    setHistoryLoading(true);
+  function handleViewOrderHistory(user: User) {
+    const orders = Array.isArray(user.orders) ? user.orders : [];
+    const lifetimeSpend =
+      typeof user.lifetime_spend === 'number'
+        ? user.lifetime_spend
+        : orders.reduce((sum, o) => sum + Number(o.total_amount || 0), 0);
+
+    setOrderHistoryData({
+      user,
+      lifetime_spend: lifetimeSpend,
+      total_orders: user.total_orders ?? orders.length,
+      orders,
+    });
     setIsHistoryModalOpen(true);
-    try {
-      const data = await apiRequest<UserOrderHistory>(`/api/admin/user-orders.php?user_id=${user.user_id}`);
-      setOrderHistoryData(data);
-    } catch (err: any) {
-      onNotify('Failed to load user order history: ' + err.message);
-      setIsHistoryModalOpen(false);
-    } finally {
-      setHistoryLoading(false);
-    }
   }
 
   async function confirmDeleteUser() {
@@ -237,7 +220,7 @@ export function UsersManager({ onNotify }: { onNotify: (msg: string) => void }) 
                         <Button
                           variant="secondary"
                           size="sm"
-                          onClick={() => handleViewUser(user.user_id)}
+                          onClick={() => handleViewUser(user)}
                           className="flex items-center gap-1"
                         >
                           <Eye className="size-3" /> Profile
@@ -273,13 +256,7 @@ export function UsersManager({ onNotify }: { onNotify: (msg: string) => void }) 
         subtitle="Full Lifetime Trade & Wholesale Purchases"
         maxWidth="lg"
       >
-        {historyLoading ? (
-          <div className="flex flex-col gap-4 py-4">
-            <Skeleton className="h-16 w-full" />
-            <Skeleton className="h-28 w-full" />
-            <Skeleton className="h-28 w-full" />
-          </div>
-        ) : orderHistoryData ? (
+        {orderHistoryData ? (
           <div className="flex flex-col gap-6">
             {/* Header User Card & Spend Stat */}
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 border-b border-[#14212b]/15 pb-4">
@@ -357,7 +334,7 @@ export function UsersManager({ onNotify }: { onNotify: (msg: string) => void }) 
                                   <span className="font-medium text-[#14212b]">{it.product_name}</span>
                                 </div>
                                 <span className="font-mono text-xs font-bold text-[#14212b]">
-                                  {formatNaira(it.unit_price * it.quantity)}
+                                  {formatNaira(Number(it.unit_price) * it.quantity)}
                                 </span>
                               </div>
                             ))}

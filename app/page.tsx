@@ -99,14 +99,15 @@ export default function AdminPage() {
       };
     }
 
-    // Verify token against profile endpoint
-    apiRequest<User>('/api/users/profile.php', 'GET', undefined, token)
-      .then((profile) => {
-        if (profile && profile.role === 'admin') {
-          saveAdminAuth(token, profile);
-          setCurrentUser(profile);
+    // Verify admin token and load unified admin bootstrap in a single call
+    apiRequest<AdminInitData>('/api/admin/init.php', 'GET', undefined, token)
+      .then((data) => {
+        if (data?.profile && data.profile.role === 'admin') {
+          saveAdminAuth(token, data.profile);
+          setCurrentUser(data.profile);
           setLoggedIn(true);
-          loadAdminInit(token);
+          if (data.settings) setSiteSettings(data.settings);
+          if (data.reports) setAdminReports(data.reports);
         } else {
           clearAdminAuth();
           setLoggedIn(false);
@@ -131,6 +132,7 @@ export default function AdminPage() {
     try {
       const data = await apiRequest<AdminInitData>('/api/admin/init.php', 'GET', undefined, token);
       if (data) {
+        if (data.profile) setCurrentUser(data.profile);
         if (data.settings) setSiteSettings(data.settings);
         if (data.reports) setAdminReports(data.reports);
       }
@@ -213,6 +215,7 @@ export default function AdminPage() {
             {view === 'settings' && (
               <SettingsManager
                 onNotify={notify}
+                initialSettings={siteSettings}
                 onSettingsUpdated={(newSettings) => setSiteSettings(newSettings)}
               />
             )}

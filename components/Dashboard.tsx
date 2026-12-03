@@ -45,14 +45,17 @@ export function Dashboard({ onNavigateToProducts, onNavigateToOrders, initData, 
     async function loadReports() {
       setLoading(true);
       try {
-        const [lowStockData, topCustData, salesData] = await Promise.all([
-          apiRequest('/api/admin/reports.php/low-stock'),
-          apiRequest('/api/admin/reports.php/top-customers'),
-          apiRequest('/api/admin/reports.php/monthly-sales'),
-        ]);
-        setLowStock(Array.isArray(lowStockData) ? lowStockData : []);
-        setTopCustomers(Array.isArray(topCustData) ? topCustData : []);
-        setMonthlySales(Array.isArray(salesData) ? salesData : []);
+        const data = await apiRequest<{
+          reports?: {
+            low_stock?: LowStockReport[];
+            top_customers?: TopCustomerReport[];
+            monthly_sales?: MonthlySalesReport[];
+          };
+        }>('/api/admin/init.php');
+        const reports = data?.reports;
+        setLowStock(Array.isArray(reports?.low_stock) ? reports.low_stock : []);
+        setTopCustomers(Array.isArray(reports?.top_customers) ? reports.top_customers : []);
+        setMonthlySales(Array.isArray(reports?.monthly_sales) ? reports.monthly_sales : []);
       } catch (e) {
         console.error('Failed to load reports:', e);
       } finally {

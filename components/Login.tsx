@@ -24,23 +24,29 @@ export function Login({ onSuccess, sessionExpiredMsg }: LoginProps) {
     setLoading(true);
 
     try {
-      // 1. Authenticate with credentials
-      const loginRes = await apiRequest('/api/users/login.php', 'POST', { email, password });
+      // Authenticate and verify admin role from single login response
+      const loginRes = await apiRequest<User & { token?: string }>('/api/users/login.php', 'POST', { email, password });
       const token = loginRes.token;
 
       if (!token) {
         throw new Error('Login failed: Token not provided by server.');
       }
 
-      // 2. Fetch profile using token to verify admin role
-      const profile = await apiRequest<User>('/api/users/profile.php', 'GET', undefined, token);
-
-      if (profile.role !== 'admin') {
+      if (loginRes.role !== 'admin') {
         clearAdminAuth();
         throw new Error('Unauthorized: This account does not have administrator privileges.');
       }
 
-      // 3. Save admin session (sessionStorage for tab-close auto-logout)
+      const profile: Partial<User> = {
+        user_id: loginRes.user_id,
+        first_name: loginRes.first_name,
+        last_name: loginRes.last_name,
+        email: loginRes.email,
+        role: loginRes.role,
+        referral_code: loginRes.referral_code,
+      };
+
+      // Save admin session (sessionStorage for tab-close auto-logout)
       saveAdminAuth(token, profile);
       onSuccess();
     } catch (err: any) {

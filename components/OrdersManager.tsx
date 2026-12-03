@@ -28,8 +28,9 @@ export function OrdersManager({ onNotify }: { onNotify: (msg: string) => void })
   async function loadOrders() {
     setLoading(true);
     try {
-      const data = await apiRequest('/api/admin/orders.php');
-      const loadedOrders = Array.isArray(data) ? data : [];
+      const data = await apiRequest<{ orders?: Order[] } | Order[]>('/api/admin/orders.php');
+      const raw = Array.isArray(data) ? data : (data?.orders ?? []);
+      const loadedOrders = Array.isArray(raw) ? [...raw] : [];
       loadedOrders.sort((a, b) => Number(b.order_id) - Number(a.order_id));
       setOrders(loadedOrders);
     } catch (err: any) {
@@ -213,7 +214,33 @@ export function OrdersManager({ onNotify }: { onNotify: (msg: string) => void })
                 Shipping & Freight Address
               </p>
               <p className="mt-2 text-sm font-medium">{selectedOrder.shipping_address}</p>
+              {selectedOrder.payment_method && (
+                <p className="mt-2 text-xs text-[#14212b]/65 font-mono">
+                  Payment: {selectedOrder.payment_method} ({selectedOrder.payment_status || 'Completed'})
+                </p>
+              )}
             </div>
+
+            {selectedOrder.items && selectedOrder.items.length > 0 && (
+              <div className="border border-[#14212b]/15 bg-[#f5f5f1] p-4">
+                <p className="text-[10px] font-black uppercase tracking-[0.16em] text-[#9a4e2c] mb-3">
+                  Ordered Line Items
+                </p>
+                <div className="divide-y divide-[#14212b]/10 text-xs">
+                  {selectedOrder.items.map((item, idx) => (
+                    <div key={idx} className="py-2 flex items-center justify-between gap-3">
+                      <div className="flex items-center gap-2">
+                        <span className="font-mono font-bold text-[#9a4e2c]">x{item.quantity}</span>
+                        <span className="font-bold text-[#14212b]">{item.product_name}</span>
+                      </div>
+                      <span className="font-mono font-bold text-[#14212b]">
+                        {money(Number(item.unit_price) * item.quantity)}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
 
             <div className="flex justify-end pt-4 border-t border-[#14212b]/15">
               <Button variant="primary" size="sm" onClick={() => setSelectedOrder(null)}>

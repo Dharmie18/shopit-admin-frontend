@@ -59,17 +59,32 @@ const sectionHeadClass =
 
 export function SettingsManager({
   onNotify,
+  initialSettings,
   onSettingsUpdated,
 }: {
   onNotify: (msg: string) => void;
+  initialSettings?: SiteSettings;
   onSettingsUpdated?: (newSettings: SiteSettings) => void;
 }) {
-  const [form, setForm] = useState<SettingsForm>(EMPTY_FORM);
-  const [savedForm, setSavedForm] = useState<SettingsForm>(EMPTY_FORM);
-  const [loading, setLoading] = useState(true);
+  const hasInitial = Boolean(initialSettings && initialSettings.company_name);
+  const [form, setForm] = useState<SettingsForm>(() =>
+    hasInitial && initialSettings ? settingsToForm(initialSettings) : EMPTY_FORM
+  );
+  const [savedForm, setSavedForm] = useState<SettingsForm>(() =>
+    hasInitial && initialSettings ? settingsToForm(initialSettings) : EMPTY_FORM
+  );
+  const [loading, setLoading] = useState(!hasInitial);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
+    if (hasInitial && initialSettings) {
+      const loaded = settingsToForm(initialSettings);
+      setForm(loaded);
+      setSavedForm(loaded);
+      setLoading(false);
+      return;
+    }
+
     async function loadSettings() {
       try {
         const data = await apiRequest<SiteSettings>('/api/admin/settings.php');
@@ -83,7 +98,7 @@ export function SettingsManager({
       }
     }
     loadSettings();
-  }, []);
+  }, [hasInitial, initialSettings]);
 
   const isDirty = JSON.stringify(form) !== JSON.stringify(savedForm);
 

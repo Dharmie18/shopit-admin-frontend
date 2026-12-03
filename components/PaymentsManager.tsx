@@ -23,8 +23,9 @@ export function PaymentsManager({ onNotify }: { onNotify: (msg: string) => void 
   async function loadPayments() {
     setLoading(true);
     try {
-      const data = await apiRequest('/api/admin/payments.php');
-      setPayments(Array.isArray(data) ? data : []);
+      const data = await apiRequest<{ payments?: Payment[] } | Payment[]>('/api/admin/payments.php');
+      const list = Array.isArray(data) ? data : (data?.payments ?? []);
+      setPayments(Array.isArray(list) ? list : []);
     } catch (err: any) {
       onNotify('Failed to fetch payments: ' + err.message);
     } finally {

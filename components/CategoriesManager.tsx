@@ -25,8 +25,9 @@ export function CategoriesManager({ onNotify }: { onNotify: (msg: string) => voi
   async function loadCategories() {
     setLoading(true);
     try {
-      const data = await apiRequest('/api/categories/categories.php');
-      setCategories(Array.isArray(data) ? data : []);
+      const data = await apiRequest<{ categories?: Category[] } | Category[]>('/api/admin/category.php');
+      const list = Array.isArray(data) ? data : (data?.categories ?? []);
+      setCategories(Array.isArray(list) ? list : []);
     } catch (err: any) {
       onNotify('Failed to fetch categories: ' + err.message);
     } finally {

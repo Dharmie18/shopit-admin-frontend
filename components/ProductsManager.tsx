@@ -47,18 +47,8 @@ export function ProductsManager({ onNotify }: { onNotify: (msg: string) => void 
         setProducts(Array.isArray(data.products) ? data.products : []);
         setCategories(Array.isArray(data.categories) ? data.categories : []);
       }
-    } catch {
-      // Fallback to separate endpoints if composite endpoint is unavailable
-      try {
-        const [prodData, catData] = await Promise.all([
-          apiRequest<Product[]>('/api/products/products.php'),
-          apiRequest<Category[]>('/api/categories/categories.php'),
-        ]);
-        setProducts(Array.isArray(prodData) ? prodData : []);
-        setCategories(Array.isArray(catData) ? catData : []);
-      } catch (err: any) {
-        onNotify('Failed to fetch catalog: ' + err.message);
-      }
+    } catch (err: any) {
+      onNotify('Failed to fetch catalog: ' + err.message);
     } finally {
       setLoading(false);
     }

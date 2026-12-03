@@ -1,5 +1,23 @@
 export type Role = 'admin' | 'customer';
 
+export type UserOrderItem = {
+  product_id: number;
+  product_name: string;
+  quantity: number;
+  unit_price: number | string;
+};
+
+export type UserOrderRecord = {
+  order_id: number;
+  order_date: string;
+  total_amount: number;
+  order_status: string;
+  shipping_address: string;
+  payment_method?: string;
+  payment_status?: string;
+  items?: UserOrderItem[];
+};
+
 export type User = {
   user_id: number;
   first_name: string;
@@ -11,6 +29,9 @@ export type User = {
   referred_by_name?: string | null;
   referred_by_code?: string | null;
   referrals_count?: number;
+  total_orders?: number;
+  lifetime_spend?: number;
+  orders?: UserOrderRecord[];
   created_at?: string;
 };
 
@@ -19,6 +40,7 @@ export type Category = {
   category_name: string;
   parent_category_id?: number | null;
   image_url?: string;
+  product_count?: number;
 };
 
 export type Product = {
@@ -43,6 +65,10 @@ export type Order = {
   order_status: OrderStatus;
   shipping_address: string;
   customer_name?: string;
+  customer_email?: string;
+  payment_method?: string;
+  payment_status?: string;
+  items?: UserOrderItem[];
 };
 
 export type PaymentMethod = 'Credit Card' | 'PayPal' | 'Crypto' | 'Bank Transfer';
@@ -122,6 +148,7 @@ export interface SiteSettings {
 }
 
 export interface AdminInitData {
+  profile?: User | null;
   settings: SiteSettings;
   reports: {
     low_stock: LowStockReport[];
