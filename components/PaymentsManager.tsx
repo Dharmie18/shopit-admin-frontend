@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { apiRequest } from '@/lib/api';
 import { PaginationMeta, Payment, PaymentStatus } from '@/lib/types';
 import { money } from '@/lib/utils';
-import { CreditCard, Search } from 'lucide-react';
+import { CreditCard, Search, RefreshCw } from 'lucide-react';
 import { Button } from './ui/button';
 import { sleep } from '@/lib/utils';
 import { Badge } from './ui/badge';
@@ -20,7 +20,7 @@ export function PaymentsManager({ onNotify }: { onNotify: (msg: string) => void 
   const [page, setPage] = useState(1);
   const [pagination, setPagination] = useState<PaginationMeta>({
     page: 1,
-    limit: 10,
+    limit: 7,
     total: 0,
     total_pages: 1,
     has_next: false,
@@ -44,7 +44,7 @@ export function PaymentsManager({ onNotify }: { onNotify: (msg: string) => void 
     try {
       const qs = new URLSearchParams({
         page: String(targetPage),
-        limit: '10',
+        limit: '7',
       });
       if (targetSearch) qs.set('search', targetSearch);
       const data = await apiRequest<{ payments?: Payment[]; pagination?: PaginationMeta } | Payment[]>(
@@ -101,7 +101,7 @@ export function PaymentsManager({ onNotify }: { onNotify: (msg: string) => void 
           </h1>
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <div className="relative">
             <Search className="absolute left-3 top-2.5 size-4 text-[#14212b]/50" />
             <input
@@ -112,6 +112,15 @@ export function PaymentsManager({ onNotify }: { onNotify: (msg: string) => void 
               className="w-full sm:w-64 border border-[#14212b]/20 bg-[#f5f5f1] py-2 pl-9 pr-3 text-xs outline-none focus:border-[#9a4e2c]"
             />
           </div>
+
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => loadPayments(page, debouncedSearch)}
+            className="flex items-center gap-1.5"
+          >
+            <RefreshCw className={'size-3.5 ' + (loading ? 'animate-spin' : '')} /> Refresh
+          </Button>
         </div>
       </div>
 
@@ -133,7 +142,7 @@ export function PaymentsManager({ onNotify }: { onNotify: (msg: string) => void 
             <tbody className="divide-y divide-[#14212b]/10">
               {loading ? (
                 <>
-                  {[1, 2, 3, 4, 5].map((i) => (
+                  {[1, 2, 3, 4, 5, 6, 7].map((i) => (
                     <tr key={i}>
                       <td className="p-4"><Skeleton className="h-4 w-12" /></td>
                       <td className="p-4"><Skeleton className="h-4 w-16" /></td>

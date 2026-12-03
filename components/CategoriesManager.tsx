@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import { apiRequest } from '@/lib/api';
 import { Category, PaginationMeta } from '@/lib/types';
-import { Layers, Plus, Edit2, Trash2, AlertTriangle, Search } from 'lucide-react';
+import { Layers, Plus, Edit2, Trash2, AlertTriangle, Search, RefreshCw } from 'lucide-react';
 import { Button } from './ui/button';
 import { sleep } from '@/lib/utils';
 import { Modal } from './ui/modal';
@@ -19,7 +19,7 @@ export function CategoriesManager({ onNotify }: { onNotify: (msg: string) => voi
   const [page, setPage] = useState(1);
   const [pagination, setPagination] = useState<PaginationMeta>({
     page: 1,
-    limit: 10,
+    limit: 7,
     total: 0,
     total_pages: 1,
     has_next: false,
@@ -48,7 +48,7 @@ export function CategoriesManager({ onNotify }: { onNotify: (msg: string) => voi
     try {
       const qs = new URLSearchParams({
         page: String(targetPage),
-        limit: '10',
+        limit: '7',
       });
       if (targetSearch) qs.set('search', targetSearch);
       const data = await apiRequest<{
@@ -147,6 +147,15 @@ export function CategoriesManager({ onNotify }: { onNotify: (msg: string) => voi
             />
           </div>
 
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => loadCategories(page, debouncedSearch)}
+            className="flex items-center gap-1.5"
+          >
+            <RefreshCw className={'size-3.5 ' + (loading ? 'animate-spin' : '')} /> Refresh
+          </Button>
+
           <Button onClick={openAddModal} variant="primary" className="flex items-center gap-2">
             <Plus className="size-4" /> Add New Category
           </Button>
@@ -168,7 +177,7 @@ export function CategoriesManager({ onNotify }: { onNotify: (msg: string) => voi
             <tbody className="divide-y divide-[#14212b]/10">
               {loading ? (
                 <>
-                  {[1, 2, 3, 4].map((i) => (
+                  {[1, 2, 3, 4, 5, 6, 7].map((i) => (
                     <tr key={i}>
                       <td className="p-4"><Skeleton className="h-4 w-6" /></td>
                       <td className="p-4"><Skeleton className="h-4 w-36" /></td>

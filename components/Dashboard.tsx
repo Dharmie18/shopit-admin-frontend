@@ -11,6 +11,7 @@ import {
   ArrowRight,
   BarChart3,
   CheckCircle,
+  RefreshCw,
 } from 'lucide-react';
 import { Button } from './ui/button';
 import { Badge } from './ui/badge';
@@ -31,6 +32,28 @@ export function Dashboard({ onNavigateToProducts, onNavigateToOrders, initData, 
   const [loading, setLoading] = useState(true);
   const [openedAt, setOpenedAt] = useState<Date | null>(null);
 
+  async function loadReports() {
+    setLoading(true);
+    try {
+      const data = await apiRequest<{
+        reports?: {
+          low_stock?: LowStockReport[];
+          top_customers?: TopCustomerReport[];
+          monthly_sales?: MonthlySalesReport[];
+        };
+      }>('/api/admin/init.php');
+      const reports = data?.reports;
+      setLowStock(Array.isArray(reports?.low_stock) ? reports.low_stock : []);
+      setTopCustomers(Array.isArray(reports?.top_customers) ? reports.top_customers : []);
+      setMonthlySales(Array.isArray(reports?.monthly_sales) ? reports.monthly_sales : []);
+      setOpenedAt(new Date());
+    } catch (e) {
+      console.error('Failed to load reports:', e);
+    } finally {
+      setLoading(false);
+    }
+  }
+
   useEffect(() => {
     setOpenedAt(new Date());
 
@@ -49,26 +72,6 @@ export function Dashboard({ onNavigateToProducts, onNavigateToOrders, initData, 
       return;
     }
 
-    async function loadReports() {
-      setLoading(true);
-      try {
-        const data = await apiRequest<{
-          reports?: {
-            low_stock?: LowStockReport[];
-            top_customers?: TopCustomerReport[];
-            monthly_sales?: MonthlySalesReport[];
-          };
-        }>('/api/admin/init.php');
-        const reports = data?.reports;
-        setLowStock(Array.isArray(reports?.low_stock) ? reports.low_stock : []);
-        setTopCustomers(Array.isArray(reports?.top_customers) ? reports.top_customers : []);
-        setMonthlySales(Array.isArray(reports?.monthly_sales) ? reports.monthly_sales : []);
-      } catch (e) {
-        console.error('Failed to load reports:', e);
-      } finally {
-        setLoading(false);
-      }
-    }
     loadReports();
   }, [initData, initLoading]);
 
@@ -88,13 +91,21 @@ export function Dashboard({ onNavigateToProducts, onNavigateToOrders, initData, 
             Executive Dashboard
           </h1>
         </div>
-        <div className="flex items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3">
           <Badge variant="info">Live Production</Badge>
           <span className="text-xs font-bold text-[#14212b]/60">
             {openedAt
               ? openedAt.toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })
               : 'Updating...'}
           </span>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={loadReports}
+            className="flex items-center gap-1.5"
+          >
+            <RefreshCw className={'size-3.5 ' + (loading ? 'animate-spin' : '')} /> Refresh
+          </Button>
         </div>
       </div>
 

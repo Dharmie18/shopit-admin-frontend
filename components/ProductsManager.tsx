@@ -10,6 +10,7 @@ import {
   Trash2,
   AlertTriangle,
   Search,
+  RefreshCw,
 } from 'lucide-react';
 import { Button } from './ui/button';
 import { sleep } from '@/lib/utils';
@@ -24,10 +25,11 @@ export function ProductsManager({ onNotify }: { onNotify: (msg: string) => void 
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
   const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [selectedCategory, setSelectedCategory] = useState<string>('');
   const [page, setPage] = useState(1);
   const [pagination, setPagination] = useState<PaginationMeta>({
     page: 1,
-    limit: 10,
+    limit: 7,
     total: 0,
     total_pages: 1,
     has_next: false,
@@ -55,17 +57,18 @@ export function ProductsManager({ onNotify }: { onNotify: (msg: string) => void 
   }, [search]);
 
   useEffect(() => {
-    loadData(page, debouncedSearch);
-  }, [page, debouncedSearch]);
+    loadData(page, debouncedSearch, selectedCategory);
+  }, [page, debouncedSearch, selectedCategory]);
 
-  async function loadData(targetPage = page, targetSearch = debouncedSearch) {
+  async function loadData(targetPage = page, targetSearch = debouncedSearch, targetCategory = selectedCategory) {
     setLoading(true);
     try {
       const qs = new URLSearchParams({
         page: String(targetPage),
-        limit: '10',
+        limit: '7',
       });
       if (targetSearch) qs.set('search', targetSearch);
+      if (targetCategory) qs.set('category_id', targetCategory);
       const data = await apiRequest<{
         products: Product[];
         categories: Category[];
@@ -176,9 +179,34 @@ export function ProductsManager({ onNotify }: { onNotify: (msg: string) => void 
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search products..."
-              className="w-full sm:w-60 border border-[#14212b]/20 bg-[#f5f5f1] py-2 pl-9 pr-3 text-xs outline-none focus:border-[#9a4e2c]"
+              className="w-full sm:w-56 border border-[#14212b]/20 bg-[#f5f5f1] py-2 pl-9 pr-3 text-xs outline-none focus:border-[#9a4e2c]"
             />
           </div>
+
+          <select
+            value={selectedCategory}
+            onChange={(e) => {
+              setSelectedCategory(e.target.value);
+              setPage(1);
+            }}
+            className="border border-[#14212b]/20 bg-[#f5f5f1] px-3 py-2 text-xs font-bold outline-none focus:border-[#9a4e2c]"
+          >
+            <option value="">All Categories</option>
+            {categories.map((c) => (
+              <option key={c.category_id} value={String(c.category_id)}>
+                {c.category_name}
+              </option>
+            ))}
+          </select>
+
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => loadData(page, debouncedSearch, selectedCategory)}
+            className="flex items-center gap-1.5"
+          >
+            <RefreshCw className={'size-3.5 ' + (loading ? 'animate-spin' : '')} /> Refresh
+          </Button>
 
           <Button onClick={openAddModal} variant="primary" className="flex items-center gap-2">
             <Plus className="size-4" /> Add Product
@@ -203,7 +231,7 @@ export function ProductsManager({ onNotify }: { onNotify: (msg: string) => void 
             <tbody className="divide-y divide-[#14212b]/10">
               {loading ? (
                 <>
-                  {[1, 2, 3, 4, 5].map((i) => (
+                  {[1, 2, 3, 4, 5, 6, 7].map((i) => (
                     <tr key={i}>
                       <td className="p-4"><Skeleton className="h-4 w-10" /></td>
                       <td className="p-4"><Skeleton className="h-4 w-40" /></td>

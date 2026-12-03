@@ -3,7 +3,8 @@ import { useEffect, useState } from 'react';
 import { apiRequest } from '@/lib/api';
 import { SiteSettings } from '@/lib/types';
 import { DEFAULT_SITE_SETTINGS } from '@/lib/settings';
-import { Save, Settings2, Loader2, ImageIcon } from 'lucide-react';
+import { Save, Settings2, Loader2, ImageIcon, RefreshCw } from 'lucide-react';
+import { Button } from './ui/button';
 
 interface SettingsForm {
   company_name: string;
@@ -76,6 +77,21 @@ export function SettingsManager({
   const [loading, setLoading] = useState(!hasInitial);
   const [saving, setSaving] = useState(false);
 
+  async function loadSettings() {
+    setLoading(true);
+    try {
+      const data = await apiRequest<SiteSettings>('/api/admin/settings.php');
+      const loaded = settingsToForm(data);
+      setForm(loaded);
+      setSavedForm(loaded);
+      if (onSettingsUpdated) onSettingsUpdated(data);
+    } catch {
+      onNotify('Could not load settings — showing defaults.');
+    } finally {
+      setLoading(false);
+    }
+  }
+
   useEffect(() => {
     if (hasInitial && initialSettings) {
       const loaded = settingsToForm(initialSettings);
@@ -85,18 +101,6 @@ export function SettingsManager({
       return;
     }
 
-    async function loadSettings() {
-      try {
-        const data = await apiRequest<SiteSettings>('/api/admin/settings.php');
-        const loaded = settingsToForm(data);
-        setForm(loaded);
-        setSavedForm(loaded);
-      } catch {
-        onNotify('Could not load settings — showing defaults.');
-      } finally {
-        setLoading(false);
-      }
-    }
     loadSettings();
   }, [hasInitial, initialSettings]);
 
@@ -273,9 +277,20 @@ export function SettingsManager({
             Store Settings
           </h1>
         </div>
-        <div className="flex items-center gap-2">
-          <Settings2 className="size-4 text-[#14212b]/40" />
-          <span className="text-xs font-bold text-[#14212b]/60">Brand & Contact</span>
+        <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2">
+            <Settings2 className="size-4 text-[#14212b]/40" />
+            <span className="text-xs font-bold text-[#14212b]/60">Brand & Contact</span>
+          </div>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={loadSettings}
+            className="flex items-center gap-1.5"
+          >
+            <RefreshCw className={'size-3.5 ' + (loading ? 'animate-spin' : '')} /> Refresh
+          </Button>
         </div>
       </div>
 

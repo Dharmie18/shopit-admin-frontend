@@ -27,7 +27,7 @@ export function SubscribersManager({ onNotify }: { onNotify: (msg: string) => vo
   const [page, setPage] = useState(1);
   const [pagination, setPagination] = useState<PaginationMeta>({
     page: 1,
-    limit: 10,
+    limit: 7,
     total: 0,
     total_pages: 1,
     has_next: false,
@@ -53,7 +53,7 @@ export function SubscribersManager({ onNotify }: { onNotify: (msg: string) => vo
     try {
       const qs = new URLSearchParams({
         page: String(targetPage),
-        limit: '10',
+        limit: '7',
       });
       if (targetSearch) qs.set('search', targetSearch);
       const data = await apiRequest<{
@@ -164,7 +164,7 @@ export function SubscribersManager({ onNotify }: { onNotify: (msg: string) => vo
             <Mail className="size-4 text-[#14212b]/60" />
           </div>
           <div className="mt-2 text-2xl font-black tracking-tight">
-            Weekly Digest
+            {loading ? <Skeleton className="h-8 w-36" /> : 'Weekly Digest'}
           </div>
           <p className="mt-1 text-xs text-[#14212b]/60">Direct supply-chain briefs</p>
         </div>
@@ -186,7 +186,7 @@ export function SubscribersManager({ onNotify }: { onNotify: (msg: string) => vo
             <tbody className="divide-y divide-[#14212b]/10">
               {loading ? (
                 <>
-                  {[1, 2, 3, 4, 5].map((i) => (
+                  {[1, 2, 3, 4, 5, 6, 7].map((i) => (
                     <tr key={i}>
                       <td className="p-4"><Skeleton className="h-4 w-12" /></td>
                       <td className="p-4"><Skeleton className="h-4 w-52" /></td>
