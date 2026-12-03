@@ -1,13 +1,14 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { apiRequest } from '@/lib/api';
-import { Payment, PaymentStatus } from '@/lib/types';
+import { PaginationMeta, Payment, PaymentStatus } from '@/lib/types';
 import { money } from '@/lib/utils';
 import { CreditCard, Search } from 'lucide-react';
 import { Button } from './ui/button';
 import { sleep } from '@/lib/utils';
 import { Badge } from './ui/badge';
 import { Skeleton } from './ui/skeleton';
+import { Pagination } from './ui/pagination';
 
 const PAYMENT_STATUS_OPTIONS: PaymentStatus[] = ['Pending', 'Completed', 'Failed', 'Refunded'];
 
@@ -15,17 +16,45 @@ export function PaymentsManager({ onNotify }: { onNotify: (msg: string) => void 
   const [payments, setPayments] = useState<Payment[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [page, setPage] = useState(1);
+  const [pagination, setPagination] = useState<PaginationMeta>({
+    page: 1,
+    limit: 10,
+    total: 0,
+    total_pages: 1,
+    has_next: false,
+    has_prev: false,
+  });
 
   useEffect(() => {
-    loadPayments();
-  }, []);
+    const t = setTimeout(() => {
+      setPage(1);
+      setDebouncedSearch(search.trim());
+    }, 300);
+    return () => clearTimeout(t);
+  }, [search]);
 
-  async function loadPayments() {
+  useEffect(() => {
+    loadPayments(page, debouncedSearch);
+  }, [page, debouncedSearch]);
+
+  async function loadPayments(targetPage = page, targetSearch = debouncedSearch) {
     setLoading(true);
     try {
-      const data = await apiRequest<{ payments?: Payment[] } | Payment[]>('/api/admin/payments.php');
+      const qs = new URLSearchParams({
+        page: String(targetPage),
+        limit: '10',
+      });
+      if (targetSearch) qs.set('search', targetSearch);
+      const data = await apiRequest<{ payments?: Payment[]; pagination?: PaginationMeta } | Payment[]>(
+        `/api/admin/payments.php?${qs.toString()}`
+      );
       const list = Array.isArray(data) ? data : (data?.payments ?? []);
       setPayments(Array.isArray(list) ? list : []);
+      if (!Array.isArray(data) && data?.pagination) {
+        setPagination(data.pagination);
+      }
     } catch (err: any) {
       onNotify('Failed to fetch payments: ' + err.message);
     } finally {
@@ -58,11 +87,7 @@ export function PaymentsManager({ onNotify }: { onNotify: (msg: string) => void 
     }
   }
 
-  const filteredPayments = payments.filter((p) =>
-    (String(p.payment_id) + ' ' + String(p.order_id) + ' ' + p.payment_method + ' ' + p.payment_status + ' ' + (p.customer_name || ''))
-      .toLowerCase()
-      .includes(search.toLowerCase())
-  );
+  const filteredPayments = payments;
 
   return (
     <div className="flex flex-col gap-6">
@@ -162,6 +187,7 @@ export function PaymentsManager({ onNotify }: { onNotify: (msg: string) => void 
             </tbody>
           </table>
         </div>
+        <Pagination pagination={pagination} onPageChange={setPage} loading={loading} label="payments" />
       </div>
     </div>
   );

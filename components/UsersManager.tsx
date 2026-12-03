@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { apiRequest } from '@/lib/api';
-import { User, UserOrderRecord } from '@/lib/types';
+import { PaginationMeta, User, UserOrderRecord } from '@/lib/types';
 import {
   Users,
   Trash2,
@@ -20,6 +20,7 @@ import { sleep, formatNaira } from '@/lib/utils';
 import { Modal } from './ui/modal';
 import { Badge } from './ui/badge';
 import { Skeleton } from './ui/skeleton';
+import { Pagination } from './ui/pagination';
 
 interface UserOrderHistory {
   user: User;
@@ -32,6 +33,16 @@ export function UsersManager({ onNotify }: { onNotify: (msg: string) => void }) 
   const [users, setUsers] = useState<User[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [page, setPage] = useState(1);
+  const [pagination, setPagination] = useState<PaginationMeta>({
+    page: 1,
+    limit: 10,
+    total: 0,
+    total_pages: 1,
+    has_next: false,
+    has_prev: false,
+  });
   const [selectedUser, setSelectedUser] = useState<User | null>(null);
   const [userToDelete, setUserToDelete] = useState<User | null>(null);
   const [actionLoading, setActionLoading] = useState(false);
@@ -41,15 +52,33 @@ export function UsersManager({ onNotify }: { onNotify: (msg: string) => void }) 
   const [isHistoryModalOpen, setIsHistoryModalOpen] = useState(false);
 
   useEffect(() => {
-    loadUsers();
-  }, []);
+    const t = setTimeout(() => {
+      setPage(1);
+      setDebouncedSearch(search.trim());
+    }, 300);
+    return () => clearTimeout(t);
+  }, [search]);
 
-  async function loadUsers() {
+  useEffect(() => {
+    loadUsers(page, debouncedSearch);
+  }, [page, debouncedSearch]);
+
+  async function loadUsers(targetPage = page, targetSearch = debouncedSearch) {
     setLoading(true);
     try {
-      const data = await apiRequest<{ users?: User[] } | User[]>('/api/admin/users.php');
+      const qs = new URLSearchParams({
+        page: String(targetPage),
+        limit: '10',
+      });
+      if (targetSearch) qs.set('search', targetSearch);
+      const data = await apiRequest<{ users?: User[]; pagination?: PaginationMeta } | User[]>(
+        `/api/admin/users.php?${qs.toString()}`
+      );
       const list = Array.isArray(data) ? data : (data?.users ?? []);
       setUsers(Array.isArray(list) ? list : []);
+      if (!Array.isArray(data) && data?.pagination) {
+        setPagination(data.pagination);
+      }
     } catch (err: any) {
       onNotify('Failed to fetch users: ' + err.message);
     } finally {
@@ -92,9 +121,7 @@ export function UsersManager({ onNotify }: { onNotify: (msg: string) => void }) 
     }
   }
 
-  const filteredUsers = users.filter((u) =>
-    (u.first_name + ' ' + u.last_name + ' ' + u.email).toLowerCase().includes(search.toLowerCase())
-  );
+  const filteredUsers = users;
 
   return (
     <div className="flex flex-col gap-6">
@@ -243,6 +270,7 @@ export function UsersManager({ onNotify }: { onNotify: (msg: string) => void }) 
             </tbody>
           </table>
         </div>
+        <Pagination pagination={pagination} onPageChange={setPage} loading={loading} label="users" />
       </div>
 
       {/* User Order History Inspection Modal */}

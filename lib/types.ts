@@ -39,9 +39,19 @@ export type Category = {
   category_id: number;
   category_name: string;
   parent_category_id?: number | null;
+  parent_category_name?: string | null;
   image_url?: string;
   product_count?: number;
 };
+
+export interface PaginationMeta {
+  page: number;
+  limit: number;
+  total: number;
+  total_pages: number;
+  has_next: boolean;
+  has_prev: boolean;
+}
 
 export type Product = {
   product_id: number;

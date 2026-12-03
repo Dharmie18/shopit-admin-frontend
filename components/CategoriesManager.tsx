@@ -1,17 +1,30 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { apiRequest } from '@/lib/api';
-import { Category } from '@/lib/types';
-import { Layers, Plus, Edit2, Trash2, AlertTriangle } from 'lucide-react';
+import { Category, PaginationMeta } from '@/lib/types';
+import { Layers, Plus, Edit2, Trash2, AlertTriangle, Search } from 'lucide-react';
 import { Button } from './ui/button';
 import { sleep } from '@/lib/utils';
 import { Modal } from './ui/modal';
 import { Badge } from './ui/badge';
 import { Skeleton } from './ui/skeleton';
+import { Pagination } from './ui/pagination';
 
 export function CategoriesManager({ onNotify }: { onNotify: (msg: string) => void }) {
   const [categories, setCategories] = useState<Category[]>([]);
+  const [allCategories, setAllCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [page, setPage] = useState(1);
+  const [pagination, setPagination] = useState<PaginationMeta>({
+    page: 1,
+    limit: 10,
+    total: 0,
+    total_pages: 1,
+    has_next: false,
+    has_prev: false,
+  });
   const [modalMode, setModalMode] = useState<'add' | 'edit' | null>(null);
   const [editingCategory, setEditingCategory] = useState<Category | null>(null);
   const [categoryToDelete, setCategoryToDelete] = useState<Category | null>(null);
@@ -19,15 +32,36 @@ export function CategoriesManager({ onNotify }: { onNotify: (msg: string) => voi
   const [submitting, setSubmitting] = useState(false);
 
   useEffect(() => {
-    loadCategories();
-  }, []);
+    const t = setTimeout(() => {
+      setPage(1);
+      setDebouncedSearch(search.trim());
+    }, 300);
+    return () => clearTimeout(t);
+  }, [search]);
 
-  async function loadCategories() {
+  useEffect(() => {
+    loadCategories(page, debouncedSearch);
+  }, [page, debouncedSearch]);
+
+  async function loadCategories(targetPage = page, targetSearch = debouncedSearch) {
     setLoading(true);
     try {
-      const data = await apiRequest<{ categories?: Category[] } | Category[]>('/api/admin/category.php');
+      const qs = new URLSearchParams({
+        page: String(targetPage),
+        limit: '10',
+      });
+      if (targetSearch) qs.set('search', targetSearch);
+      const data = await apiRequest<{
+        categories?: Category[];
+        all_categories?: Category[];
+        pagination?: PaginationMeta;
+      } | Category[]>(`/api/admin/category.php?${qs.toString()}`);
       const list = Array.isArray(data) ? data : (data?.categories ?? []);
       setCategories(Array.isArray(list) ? list : []);
+      if (!Array.isArray(data)) {
+        setAllCategories(Array.isArray(data?.all_categories) ? data.all_categories : list);
+        if (data?.pagination) setPagination(data.pagination);
+      }
     } catch (err: any) {
       onNotify('Failed to fetch categories: ' + err.message);
     } finally {
@@ -101,9 +135,22 @@ export function CategoriesManager({ onNotify }: { onNotify: (msg: string) => voi
           </h1>
         </div>
 
-        <Button onClick={openAddModal} variant="primary" className="flex items-center gap-2">
-          <Plus className="size-4" /> Add New Category
-        </Button>
+        <div className="flex flex-wrap items-center gap-3">
+          <div className="relative">
+            <Search className="absolute left-3 top-2.5 size-4 text-[#14212b]/50" />
+            <input
+              type="text"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Search categories..."
+              className="w-full sm:w-60 border border-[#14212b]/20 bg-[#f5f5f1] py-2 pl-9 pr-3 text-xs outline-none focus:border-[#9a4e2c]"
+            />
+          </div>
+
+          <Button onClick={openAddModal} variant="primary" className="flex items-center gap-2">
+            <Plus className="size-4" /> Add New Category
+          </Button>
+        </div>
       </div>
 
       <div className="border border-[#14212b]/15 bg-[#f5f5f1]">
@@ -139,13 +186,14 @@ export function CategoriesManager({ onNotify }: { onNotify: (msg: string) => voi
                 </tr>
               ) : (
                 categories.map((cat) => {
-                  const parent = categories.find((p) => p.category_id === cat.parent_category_id);
+                  const parent = allCategories.find((p) => p.category_id === cat.parent_category_id);
+                  const parentName = cat.parent_category_name || parent?.category_name;
                   return (
                     <tr key={cat.category_id} className="hover:bg-[#e8e8e1]/40">
                       <td className="p-4 font-bold text-xs text-[#14212b]/60">#{cat.category_id}</td>
                       <td className="p-4 font-black">{cat.category_name}</td>
                       <td className="p-4 text-xs font-bold text-[#14212b]/70">
-                        {parent ? parent.category_name : '— (Root Sector)'}
+                        {parentName || '— (Root Sector)'}
                       </td>
                       <td className="p-4">
                         <Badge variant={cat.parent_category_id ? 'default' : 'info'}>
@@ -179,6 +227,7 @@ export function CategoriesManager({ onNotify }: { onNotify: (msg: string) => voi
             </tbody>
           </table>
         </div>
+        <Pagination pagination={pagination} onPageChange={setPage} loading={loading} label="categories" />
       </div>
 
       {/* Add / Edit Modal */}
@@ -214,7 +263,7 @@ export function CategoriesManager({ onNotify }: { onNotify: (msg: string) => voi
                 className="w-full border border-[#14212b]/25 bg-[#f5f5f1] px-4 py-2.5 text-sm outline-none focus:border-[#9a4e2c]"
               >
                 <option value="">None (Top-Level Root Category)</option>
-                {categories.map((c) => (
+                {allCategories.map((c) => (
                   <option key={c.category_id} value={c.category_id}>
                     {c.category_name}
                   </option>

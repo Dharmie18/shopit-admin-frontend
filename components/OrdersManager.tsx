@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { apiRequest } from '@/lib/api';
-import { Order, OrderStatus } from '@/lib/types';
+import { Order, OrderStatus, PaginationMeta } from '@/lib/types';
 import { money } from '@/lib/utils';
 import {
   ClipboardList,
@@ -12,6 +12,7 @@ import { Button } from './ui/button';
 import { Modal } from './ui/modal';
 import { Badge } from './ui/badge';
 import { Skeleton } from './ui/skeleton';
+import { Pagination } from './ui/pagination';
 
 const STATUS_OPTIONS: OrderStatus[] = ['Pending', 'Shipped', 'Delivered', 'Cancelled'];
 
@@ -19,20 +20,48 @@ export function OrdersManager({ onNotify }: { onNotify: (msg: string) => void })
   const [orders, setOrders] = useState<Order[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [page, setPage] = useState(1);
+  const [pagination, setPagination] = useState<PaginationMeta>({
+    page: 1,
+    limit: 10,
+    total: 0,
+    total_pages: 1,
+    has_next: false,
+    has_prev: false,
+  });
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
 
   useEffect(() => {
-    loadOrders();
-  }, []);
+    const t = setTimeout(() => {
+      setPage(1);
+      setDebouncedSearch(search.trim());
+    }, 300);
+    return () => clearTimeout(t);
+  }, [search]);
 
-  async function loadOrders() {
+  useEffect(() => {
+    loadOrders(page, debouncedSearch);
+  }, [page, debouncedSearch]);
+
+  async function loadOrders(targetPage = page, targetSearch = debouncedSearch) {
     setLoading(true);
     try {
-      const data = await apiRequest<{ orders?: Order[] } | Order[]>('/api/admin/orders.php');
+      const qs = new URLSearchParams({
+        page: String(targetPage),
+        limit: '10',
+      });
+      if (targetSearch) qs.set('search', targetSearch);
+      const data = await apiRequest<{ orders?: Order[]; pagination?: PaginationMeta } | Order[]>(
+        `/api/admin/orders.php?${qs.toString()}`
+      );
       const raw = Array.isArray(data) ? data : (data?.orders ?? []);
       const loadedOrders = Array.isArray(raw) ? [...raw] : [];
       loadedOrders.sort((a, b) => Number(b.order_id) - Number(a.order_id));
       setOrders(loadedOrders);
+      if (!Array.isArray(data) && data?.pagination) {
+        setPagination(data.pagination);
+      }
     } catch (err: any) {
       onNotify('Failed to fetch orders: ' + err.message);
     } finally {
@@ -65,11 +94,7 @@ export function OrdersManager({ onNotify }: { onNotify: (msg: string) => void })
     }
   }
 
-  const filteredOrders = orders.filter((o) =>
-    (String(o.order_id) + ' ' + (o.shipping_address || '') + ' ' + o.order_status + ' ' + (o.customer_name || ''))
-      .toLowerCase()
-      .includes(search.toLowerCase())
-  );
+  const filteredOrders = orders;
 
   return (
     <div className="flex flex-col gap-6">
@@ -178,6 +203,7 @@ export function OrdersManager({ onNotify }: { onNotify: (msg: string) => void })
             </tbody>
           </table>
         </div>
+        <Pagination pagination={pagination} onPageChange={setPage} loading={loading} label="orders" />
       </div>
 
       {/* Order Detail Modal */}

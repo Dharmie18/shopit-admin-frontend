@@ -1,7 +1,7 @@
 'use client';
 import { useEffect, useState } from 'react';
 import { apiRequest } from '@/lib/api';
-import { Product, Category } from '@/lib/types';
+import { Product, Category, PaginationMeta } from '@/lib/types';
 import { money } from '@/lib/utils';
 import {
   Package,
@@ -16,12 +16,23 @@ import { sleep } from '@/lib/utils';
 import { Modal } from './ui/modal';
 import { Badge } from './ui/badge';
 import { Skeleton } from './ui/skeleton';
+import { Pagination } from './ui/pagination';
 
 export function ProductsManager({ onNotify }: { onNotify: (msg: string) => void }) {
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
+  const [debouncedSearch, setDebouncedSearch] = useState('');
+  const [page, setPage] = useState(1);
+  const [pagination, setPagination] = useState<PaginationMeta>({
+    page: 1,
+    limit: 10,
+    total: 0,
+    total_pages: 1,
+    has_next: false,
+    has_prev: false,
+  });
   const [modalMode, setModalMode] = useState<'add' | 'edit' | null>(null);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [productToDelete, setProductToDelete] = useState<Product | null>(null);
@@ -36,16 +47,36 @@ export function ProductsManager({ onNotify }: { onNotify: (msg: string) => void 
   });
 
   useEffect(() => {
-    loadData();
-  }, []);
+    const t = setTimeout(() => {
+      setPage(1);
+      setDebouncedSearch(search.trim());
+    }, 300);
+    return () => clearTimeout(t);
+  }, [search]);
 
-  async function loadData() {
+  useEffect(() => {
+    loadData(page, debouncedSearch);
+  }, [page, debouncedSearch]);
+
+  async function loadData(targetPage = page, targetSearch = debouncedSearch) {
     setLoading(true);
     try {
-      const data = await apiRequest<{ products: Product[]; categories: Category[] }>('/api/admin/catalog.php');
+      const qs = new URLSearchParams({
+        page: String(targetPage),
+        limit: '10',
+      });
+      if (targetSearch) qs.set('search', targetSearch);
+      const data = await apiRequest<{
+        products: Product[];
+        categories: Category[];
+        pagination?: PaginationMeta;
+      }>(`/api/admin/catalog.php?${qs.toString()}`);
       if (data) {
         setProducts(Array.isArray(data.products) ? data.products : []);
         setCategories(Array.isArray(data.categories) ? data.categories : []);
+        if (data.pagination) {
+          setPagination(data.pagination);
+        }
       }
     } catch (err: any) {
       onNotify('Failed to fetch catalog: ' + err.message);
@@ -123,9 +154,7 @@ export function ProductsManager({ onNotify }: { onNotify: (msg: string) => void 
     }
   }
 
-  const filteredProducts = products.filter((p) =>
-    (p.product_name + ' ' + (p.description || '') + ' ' + (p.category_name || '')).toLowerCase().includes(search.toLowerCase())
-  );
+  const filteredProducts = products;
 
   return (
     <div className="flex flex-col gap-6">
@@ -252,6 +281,7 @@ export function ProductsManager({ onNotify }: { onNotify: (msg: string) => void 
             </tbody>
           </table>
         </div>
+        <Pagination pagination={pagination} onPageChange={setPage} loading={loading} label="products" />
       </div>
 
       {/* Add / Edit Product Modal */}
