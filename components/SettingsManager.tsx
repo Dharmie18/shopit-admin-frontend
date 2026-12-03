@@ -66,7 +66,7 @@ export function SettingsManager({
   initialSettings?: SiteSettings;
   onSettingsUpdated?: (newSettings: SiteSettings) => void;
 }) {
-  const hasInitial = Boolean(initialSettings && initialSettings.company_name);
+  const hasInitial = Boolean(initialSettings);
   const [form, setForm] = useState<SettingsForm>(() =>
     hasInitial && initialSettings ? settingsToForm(initialSettings) : EMPTY_FORM
   );

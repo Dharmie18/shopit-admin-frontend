@@ -27,6 +27,8 @@ export default function AdminPage() {
   const [toast, setToast] = useState('');
   const [siteSettings, setSiteSettings] = useState<SiteSettings>(DEFAULT_SITE_SETTINGS);
   const [adminReports, setAdminReports] = useState<AdminInitData['reports'] | null>(null);
+  const [initLoading, setInitLoading] = useState(false);
+  const [settingsLoaded, setSettingsLoaded] = useState(false);
 
 
   const inactivityTimerRef = useRef<NodeJS.Timeout | null>(null);
@@ -106,7 +108,10 @@ export default function AdminPage() {
           saveAdminAuth(token, data.profile);
           setCurrentUser(data.profile);
           setLoggedIn(true);
-          if (data.settings) setSiteSettings(data.settings);
+          if (data.settings) {
+            setSiteSettings(data.settings);
+            setSettingsLoaded(true);
+          }
           if (data.reports) setAdminReports(data.reports);
         } else {
           clearAdminAuth();
@@ -129,15 +134,21 @@ export default function AdminPage() {
   }, []);
 
   const loadAdminInit = useCallback(async (token?: string) => {
+    setInitLoading(true);
     try {
       const data = await apiRequest<AdminInitData>('/api/admin/init.php', 'GET', undefined, token);
       if (data) {
         if (data.profile) setCurrentUser(data.profile);
-        if (data.settings) setSiteSettings(data.settings);
+        if (data.settings) {
+          setSiteSettings(data.settings);
+          setSettingsLoaded(true);
+        }
         if (data.reports) setAdminReports(data.reports);
       }
     } catch {
       // Keep defaults gracefully
+    } finally {
+      setInitLoading(false);
     }
   }, []);
 
@@ -160,6 +171,9 @@ export default function AdminPage() {
     clearAdminAuth();
     setLoggedIn(false);
     setCurrentUser(null);
+    setAdminReports(null);
+    setSettingsLoaded(false);
+    setSiteSettings(DEFAULT_SITE_SETTINGS);
     setSessionNotice('');
   }
 
@@ -203,6 +217,7 @@ export default function AdminPage() {
                 onNavigateToProducts={() => setView('products')}
                 onNavigateToOrders={() => setView('orders')}
                 initData={adminReports ?? undefined}
+                initLoading={initLoading}
                 settings={siteSettings}
               />
             )}
@@ -215,8 +230,11 @@ export default function AdminPage() {
             {view === 'settings' && (
               <SettingsManager
                 onNotify={notify}
-                initialSettings={siteSettings}
-                onSettingsUpdated={(newSettings) => setSiteSettings(newSettings)}
+                initialSettings={settingsLoaded ? siteSettings : undefined}
+                onSettingsUpdated={(newSettings) => {
+                  setSiteSettings(newSettings);
+                  setSettingsLoaded(true);
+                }}
               />
             )}
           </main>

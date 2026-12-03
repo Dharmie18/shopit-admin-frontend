@@ -20,10 +20,11 @@ interface DashboardProps {
   onNavigateToProducts: () => void;
   onNavigateToOrders: () => void;
   initData?: { low_stock: LowStockReport[]; top_customers: TopCustomerReport[]; monthly_sales: MonthlySalesReport[] };
+  initLoading?: boolean;
   settings?: SiteSettings;
 }
 
-export function Dashboard({ onNavigateToProducts, onNavigateToOrders, initData, settings }: DashboardProps) {
+export function Dashboard({ onNavigateToProducts, onNavigateToOrders, initData, initLoading = false, settings }: DashboardProps) {
   const [lowStock, setLowStock] = useState<LowStockReport[]>([]);
   const [topCustomers, setTopCustomers] = useState<TopCustomerReport[]>([]);
   const [monthlySales, setMonthlySales] = useState<MonthlySalesReport[]>([]);
@@ -39,6 +40,12 @@ export function Dashboard({ onNavigateToProducts, onNavigateToOrders, initData, 
       setTopCustomers(Array.isArray(initData.top_customers) ? initData.top_customers : []);
       setMonthlySales(Array.isArray(initData.monthly_sales) ? initData.monthly_sales : []);
       setLoading(false);
+      return;
+    }
+
+    // Avoid firing a duplicate /api/admin/init.php call while parent bootstrap is in flight
+    if (initLoading) {
+      setLoading(true);
       return;
     }
 
@@ -63,7 +70,7 @@ export function Dashboard({ onNavigateToProducts, onNavigateToOrders, initData, 
       }
     }
     loadReports();
-  }, [initData]);
+  }, [initData, initLoading]);
 
 
   const totalMonthlyRev = monthlySales.reduce((acc, curr) => acc + (Number(curr.total_sales) || 0), 0);
