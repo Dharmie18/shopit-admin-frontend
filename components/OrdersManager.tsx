@@ -15,7 +15,7 @@ import { Badge } from './ui/badge';
 import { Skeleton } from './ui/skeleton';
 import { Pagination } from './ui/pagination';
 
-const STATUS_OPTIONS: OrderStatus[] = ['Pending', 'Shipped', 'Delivered', 'Cancelled'];
+const STATUS_OPTIONS: OrderStatus[] = ['Awaiting Payment', 'Pending', 'Shipped', 'Delivered', 'Cancelled'];
 
 export function OrdersManager({ onNotify }: { onNotify: (msg: string) => void }) {
   const [orders, setOrders] = useState<Order[]>([]);
@@ -84,6 +84,8 @@ export function OrdersManager({ onNotify }: { onNotify: (msg: string) => void })
 
   function getStatusBadge(status: OrderStatus) {
     switch (status) {
+      case 'Awaiting Payment':
+        return <Badge variant="warning">Awaiting Payment</Badge>;
       case 'Delivered':
         return <Badge variant="success">Delivered</Badge>;
       case 'Shipped':

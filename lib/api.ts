@@ -30,7 +30,9 @@ export async function apiRequest<T = any>(
     if (res.status === 401 || res.status === 403 || /invalid or expired token|unauthorized/i.test(errorMessage)) {
       clearAdminAuth();
       if (typeof window !== 'undefined') {
-        window.dispatchEvent(new CustomEvent('shopit_admin_unauthorized'));
+        window.dispatchEvent(new CustomEvent('shopit_admin_unauthorized', {
+          detail: { message: errorMessage, code: data?.code },
+        }));
       }
     }
     throw new Error(errorMessage);

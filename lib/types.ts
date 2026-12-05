@@ -65,7 +65,7 @@ export type Product = {
   created_at?: string;
 };
 
-export type OrderStatus = 'Pending' | 'Shipped' | 'Delivered' | 'Cancelled';
+export type OrderStatus = 'Awaiting Payment' | 'Pending' | 'Shipped' | 'Delivered' | 'Cancelled';
 
 export type Order = {
   order_id: number | string;
@@ -78,6 +78,7 @@ export type Order = {
   customer_email?: string;
   payment_method?: string;
   payment_status?: string;
+  payment_reference?: string;
   items?: UserOrderItem[];
 };
 

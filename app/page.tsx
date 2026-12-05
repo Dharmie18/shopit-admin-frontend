@@ -82,12 +82,17 @@ export default function AdminPage() {
   }, [loggedIn, resetInactivityTimer]);
 
   useEffect(() => {
-    function handleUnauthorized() {
+    function handleUnauthorized(evt: Event) {
+      const detail = (evt as CustomEvent<{ message?: string; code?: string }>)?.detail;
       clearAdminAuth();
       setLoggedIn(false);
       setCurrentUser(null);
       setCheckingAuth(false);
-      setSessionNotice('Your session has expired or is unauthorized. Please sign in again.');
+      if (detail?.code === 'SESSION_REPLACED') {
+        setSessionNotice('Your session was signed out because this admin account logged in on another device.');
+      } else {
+        setSessionNotice(detail?.message || 'Your session has expired or is unauthorized. Please sign in again.');
+      }
     }
 
     window.addEventListener('shopit_admin_unauthorized', handleUnauthorized);
@@ -168,6 +173,7 @@ export default function AdminPage() {
   }
 
   function handleLogout() {
+    apiRequest('/api/users/logout.php', 'POST').catch(() => {});
     clearAdminAuth();
     setLoggedIn(false);
     setCurrentUser(null);
